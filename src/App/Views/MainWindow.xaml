@@ -1,0 +1,1006 @@
+<Window x:Class="PkgForge.App.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="clr-namespace:PkgForge.App"
+        xmlns:infra="clr-namespace:PkgForge.App.Infrastructure"
+        xmlns:themes="clr-namespace:PkgForge.App.Themes"
+        Title="PkgForge" Width="1320" Height="820" MinWidth="980" MinHeight="620"
+        WindowStartupLocation="CenterScreen" AllowDrop="True"
+        Background="{DynamicResource WindowBg}" Foreground="{DynamicResource TextBrush}"
+        FontFamily="{StaticResource UiFont}" FontSize="13" UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="46" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+
+    <Window.Resources>
+        <!-- Label / value row with a copyable value -->
+        <DataTemplate x:Key="InfoRowTemplate" DataType="{x:Type app:InfoRow}">
+            <Grid Margin="0,0,0,9">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="128" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding Label}" Foreground="{DynamicResource FaintBrush}" TextWrapping="Wrap" Margin="0,0,8,0" />
+                <TextBox Grid.Column="1" Text="{Binding Value, Mode=OneWay}" Style="{StaticResource Selectable}" />
+            </Grid>
+        </DataTemplate>
+
+        <!-- Library: list row -->
+        <DataTemplate x:Key="PackageRow" DataType="{x:Type app:PackageItem}">
+            <Grid Margin="8,7" Background="Transparent" ToolTipService.InitialShowDelay="900">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="64" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Border Width="54" Height="54" CornerRadius="9" Background="{DynamicResource Surface2Brush}" HorizontalAlignment="Left">
+                    <Grid>
+                        <TextBlock Text="&#xE7B8;" Style="{StaticResource Icon}" FontSize="22" Foreground="{DynamicResource FaintBrush}" HorizontalAlignment="Center"
+                                   Visibility="{Binding NoIcon, Converter={StaticResource BoolVis}}" />
+                        <Border CornerRadius="9" Visibility="{Binding HasIcon, Converter={StaticResource BoolVis}}">
+                            <Border.Background>
+                                <ImageBrush ImageSource="{Binding Icon}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
+                            </Border.Background>
+                        </Border>
+                    </Grid>
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="2,0,10,0">
+                    <TextBlock Text="{Binding DisplayTitle}" FontSize="14.5" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" />
+                    <TextBlock Text="{Binding Subtitle}" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" FontSize="12.5" />
+                    <TextBlock Text="{Binding FileName}" Foreground="{DynamicResource FaintBrush}" Margin="0,2,0,0" FontSize="11.5" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Border Style="{StaticResource Chip}" Margin="0,0,5,0" Background="{DynamicResource AccentSoftBrush}">
+                            <TextBlock Text="{Binding Platform}" Foreground="{DynamicResource TextBrush}" />
+                        </Border>
+                        <Border Style="{StaticResource Chip}" Margin="0" ToolTip="{Binding StateTip}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding StateGlyph}" Style="{StaticResource Icon}" FontSize="11" Margin="0,0,5,0" />
+                                <TextBlock Text="{Binding StateText}" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                    <TextBlock Text="{Binding SizeText}" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Right" Margin="0,6,2,0" FontSize="12.5" />
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+
+        <!-- Library: cover tile -->
+        <DataTemplate x:Key="PackageTile" DataType="{x:Type app:PackageItem}">
+            <StackPanel Width="150" Margin="6" Background="Transparent">
+                <Border Width="150" Height="150" CornerRadius="12" Background="{DynamicResource Surface2Brush}">
+                    <Grid>
+                        <TextBlock Text="&#xE7B8;" Style="{StaticResource Icon}" FontSize="44" Foreground="{DynamicResource FaintBrush}" HorizontalAlignment="Center"
+                                   Visibility="{Binding NoIcon, Converter={StaticResource BoolVis}}" />
+                        <Border CornerRadius="12" Visibility="{Binding HasIcon, Converter={StaticResource BoolVis}}">
+                            <Border.Background>
+                                <ImageBrush ImageSource="{Binding Icon}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
+                            </Border.Background>
+                        </Border>
+                        <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="7" CornerRadius="7" Padding="7,2" Background="#B3000000">
+                            <TextBlock Text="{Binding Platform}" Foreground="White" FontSize="11" FontWeight="SemiBold" />
+                        </Border>
+                        <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="7" CornerRadius="7" Padding="6,3" Background="#B3000000" ToolTip="{Binding StateTip}">
+                            <TextBlock Text="{Binding StateGlyph}" Style="{StaticResource Icon}" FontSize="11" Foreground="White" />
+                        </Border>
+                    </Grid>
+                </Border>
+                <TextBlock Text="{Binding DisplayTitle}" FontWeight="SemiBold" Margin="2,8,2,0" Foreground="{DynamicResource TextBrush}" />
+                <TextBlock Text="{Binding Kind}" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="2,1,2,0" />
+                <TextBlock Text="{Binding SizeText}" Foreground="{DynamicResource FaintBrush}" FontSize="11.5" Margin="2,1,2,0" />
+            </StackPanel>
+        </DataTemplate>
+
+        <Style x:Key="TileItem" TargetType="ListBoxItem">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="b" Background="Transparent" BorderBrush="Transparent" BorderThickness="2" CornerRadius="16" Margin="2" RenderTransformOrigin="0.5,0.5">
+                            <Border.RenderTransform>
+                                <ScaleTransform x:Name="s" ScaleX="1" ScaleY="1" />
+                            </Border.RenderTransform>
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="b" Property="Background" Value="{DynamicResource SurfaceBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                <Setter TargetName="b" Property="Background" Value="{DynamicResource AccentFaintBrush}" />
+                                <Setter TargetName="b" Property="Effect">
+                                    <Setter.Value>
+                                        <DropShadowEffect Color="{DynamicResource AccentColor}" BlurRadius="18" ShadowDepth="0" Opacity="0.55" />
+                                    </Setter.Value>
+                                </Setter>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Online panel: metadata, updates with visible sources -->
+        <DataTemplate DataType="{x:Type app:OnlineViewModel}">
+            <StackPanel>
+                <ProgressBar IsIndeterminate="True" Height="3" Margin="0,0,0,10" Visibility="{Binding IsBusy, Converter={StaticResource BoolVis}}" />
+                <Border Background="{DynamicResource Surface2Brush}" CornerRadius="9" Padding="11,8" Margin="0,0,0,12" Visibility="{Binding HasStatus, Converter={StaticResource BoolVis}}">
+                    <TextBlock Text="{Binding Status}" Style="{StaticResource Muted}" />
+                </Border>
+
+                <Grid Visibility="{Binding HasMeta, Converter={StaticResource BoolVis}}" Margin="0,0,0,14">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Width="112" Height="112" CornerRadius="12" Margin="0,0,14,0" VerticalAlignment="Top" Background="{DynamicResource Surface2Brush}"
+                            Visibility="{Binding HasCover, Converter={StaticResource BoolVis}}">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="18" ShadowDepth="4" Opacity="0.35" />
+                        </Border.Effect>
+                        <Border CornerRadius="12">
+                            <Border.Background>
+                                <ImageBrush ImageSource="{Binding Cover}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
+                            </Border.Background>
+                        </Border>
+                    </Border>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Text="{Binding MetaName}" Style="{StaticResource H2}" TextWrapping="Wrap" Margin="0,0,0,10" />
+                        <ItemsControl ItemsSource="{Binding MetaRows}" ItemTemplate="{StaticResource InfoRowTemplate}" />
+                        <Button Content="Open in PlayStation Store" Style="{StaticResource Link}" Command="{Binding OpenStoreCommand}"
+                                Visibility="{Binding HasStore, Converter={StaticResource BoolVis}}" />
+                    </StackPanel>
+                </Grid>
+
+                <TextBlock Text="OFFICIAL UPDATES" Style="{StaticResource Label}" Visibility="{Binding HasUpdates, Converter={StaticResource BoolVis}}" />
+                <ItemsControl ItemsSource="{Binding Updates}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type app:UpdateItem}">
+                            <Border Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,10" CornerRadius="12">
+                                <StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Heading}" Style="{StaticResource H2}" />
+                                            <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" Margin="0,2,0,0" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+                                            <Button Content="Copy links" Margin="0,0,8,0" Command="{Binding CopyLinksCommand}" ToolTip="Copy every download address to the clipboard"
+                                                    Visibility="{Binding CanDownload, Converter={StaticResource BoolVis}}" />
+                                            <Button Style="{StaticResource Primary}" Command="{Binding DownloadCommand}" Visibility="{Binding CanDownload, Converter={StaticResource BoolVis}}"
+                                                    ToolTip="Download every part into one .pkg file. Resumable; each part is checked against the published hash.">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="&#xE896;" Style="{StaticResource Icon}" Margin="0,0,7,0" FontSize="13" />
+                                                    <TextBlock Text="Download" />
+                                                </StackPanel>
+                                            </Button>
+                                        </StackPanel>
+                                    </Grid>
+                                    <ItemsControl ItemsSource="{Binding Pieces}" Margin="0,10,0,0">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="{x:Type app:PieceItem}">
+                                                <Grid Margin="0,0,0,8">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel>
+                                                        <TextBlock Foreground="{DynamicResource FaintBrush}" FontSize="11.5">
+                                                            <Run Text="{Binding Label, Mode=OneWay}" FontWeight="SemiBold" />
+                                                            <Run Text="  ·  " />
+                                                            <Run Text="{Binding Detail, Mode=OneWay}" />
+                                                        </TextBlock>
+                                                        <TextBox Text="{Binding Url, Mode=OneWay}" Style="{StaticResource Selectable}" FontFamily="{StaticResource MonoFont}" FontSize="11.5"
+                                                                 Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" />
+                                                    </StackPanel>
+                                                    <Button Grid.Column="1" Style="{StaticResource IconButton}" Content="&#xE8C8;" Command="{Binding CopyCommand}" ToolTip="Copy this address" VerticalAlignment="Top" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <StackPanel Visibility="{Binding HasManifest, Converter={StaticResource BoolVis}}" Margin="0,2,0,6">
+                                        <TextBlock Text="File list (manifest)" Foreground="{DynamicResource FaintBrush}" FontSize="11.5" FontWeight="SemiBold" />
+                                        <TextBox Text="{Binding ManifestUrl, Mode=OneWay}" Style="{StaticResource Selectable}" FontFamily="{StaticResource MonoFont}" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                    <StackPanel Visibility="{Binding HasDelta, Converter={StaticResource BoolVis}}" Margin="0,2,0,6">
+                                        <TextBlock Text="Delta package (console-side incremental update)" Foreground="{DynamicResource FaintBrush}" FontSize="11.5" FontWeight="SemiBold" />
+                                        <TextBox Text="{Binding DeltaUrl, Mode=OneWay}" Style="{StaticResource Selectable}" FontFamily="{StaticResource MonoFont}" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                    <StackPanel Visibility="{Binding HasDigest, Converter={StaticResource BoolVis}}" Margin="0,2,0,0">
+                                        <TextBlock Text="Package digest" Foreground="{DynamicResource FaintBrush}" FontSize="11.5" FontWeight="SemiBold" />
+                                        <TextBox Text="{Binding Digest, Mode=OneWay}" Style="{StaticResource Selectable}" FontFamily="{StaticResource MonoFont}" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <Button Content="{Binding HistoryLabel}" Style="{StaticResource Link}" Command="{Binding OpenHistoryCommand}" Margin="0,2,0,12"
+                        Visibility="{Binding HasHistory, Converter={StaticResource BoolVis}}" ToolTip="{Binding HistoryUrl}" />
+
+                <ItemsControl ItemsSource="{Binding Notes}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding}" Style="{StaticResource Muted}" FontSize="12" Margin="0,0,0,6" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBlock Text="SOURCES" Style="{StaticResource Label}" Margin="0,8,0,5" Visibility="{Binding HasSources, Converter={StaticResource BoolVis}}" />
+                <ItemsControl ItemsSource="{Binding Sources}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="0,0,0,8">
+                                <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}" />
+                                <TextBox Text="{Binding Url, Mode=OneWay}" Style="{StaticResource Selectable}" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{DynamicResource FaintBrush}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- Queue row -->
+        <DataTemplate x:Key="JobRow" DataType="{x:Type infra:Job}">
+            <Grid Margin="12,10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="44" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Border Width="34" Height="34" CornerRadius="17" Background="{DynamicResource Surface2Brush}" HorizontalAlignment="Left" VerticalAlignment="Top">
+                    <TextBlock Text="{Binding Glyph}" Style="{StaticResource Icon}" HorizontalAlignment="Center" Foreground="{DynamicResource MutedBrush}" />
+                </Border>
+                <StackPanel Grid.Column="1">
+                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="14" />
+                    <TextBlock Text="{Binding Subtitle}" Foreground="{DynamicResource FaintBrush}" FontSize="12" Margin="0,1,0,0" />
+                    <ProgressBar Value="{Binding Progress, Mode=OneWay}" IsIndeterminate="{Binding Indeterminate}" Margin="0,8,0,6"
+                                 Visibility="{Binding IsRunning, Converter={StaticResource BoolVis}}" />
+                    <TextBlock Text="{Binding Status}" TextWrapping="Wrap" FontSize="12.5" Margin="0,3,0,0">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding State}" Value="Failed">
+                                        <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding State}" Value="Warning">
+                                        <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding State}" Value="Done">
+                                        <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top" Margin="10,0,0,0">
+                    <Border Style="{StaticResource Chip}" Margin="0,5,8,0" VerticalAlignment="Top">
+                        <TextBlock Text="{Binding StateText}" />
+                    </Border>
+                    <Button Style="{StaticResource IconButton}" Content="&#xE838;" ToolTip="Show the result in Explorer" Command="{Binding OpenCommand}"
+                            Visibility="{Binding HasOutput, Converter={StaticResource BoolVis}}" />
+                    <Button Style="{StaticResource IconButton}" Content="&#xE711;" ToolTip="Cancel" Command="{Binding CancelCommand}"
+                            Visibility="{Binding IsActive, Converter={StaticResource BoolVis}}" />
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+
+        <!-- Tool card -->
+        <Style x:Key="ToolCard" TargetType="Button">
+            <Setter Property="Width" Value="286" />
+            <Setter Property="Height" Value="128" />
+            <Setter Property="Margin" Value="0,0,14,14" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="b" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1.5" CornerRadius="14" Padding="16,14">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="b" Property="Background" Value="{DynamicResource Surface2Brush}" />
+                                <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                <Setter TargetName="b" Property="Effect">
+                                    <Setter.Value>
+                                        <DropShadowEffect Color="{DynamicResource AccentColor}" BlurRadius="20" ShadowDepth="0" Opacity="0.45" />
+                                    </Setter.Value>
+                                </Setter>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <!-- Ambient light behind everything -->
+        <Ellipse Fill="{DynamicResource GlowABrush}" Width="1100" Height="900" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-380,-480,0,0" IsHitTestVisible="False" />
+        <Ellipse Fill="{DynamicResource GlowBBrush}" Width="1000" Height="800" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-420,-460" IsHitTestVisible="False" />
+
+        <Grid x:Name="Root">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="52" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- ================= Title bar with console-style navigation ================= -->
+            <Grid Grid.Row="0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal" Margin="18,0,26,0" VerticalAlignment="Center">
+                    <Image Source="/Assets/app.png" Width="24" Height="24" RenderOptions.BitmapScalingMode="HighQuality" />
+                    <TextBlock Text="PkgForge" FontFamily="{StaticResource DisplayFont}" FontSize="15.5" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Height="46" VerticalAlignment="Center">
+                    <RadioButton Style="{StaticResource NavTab}" Content="Library" GroupName="nav" IsChecked="{Binding IsLibrary}" />
+                    <RadioButton Style="{StaticResource NavTab}" GroupName="nav" IsChecked="{Binding IsQueue}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Queue" />
+                            <Border Background="{DynamicResource AccentBrush}" CornerRadius="8" Padding="6,0" Margin="7,2,0,0" VerticalAlignment="Center"
+                                    Visibility="{Binding HasActiveJobs, Converter={StaticResource BoolVis}}">
+                                <TextBlock Text="{Binding ActiveJobCount}" FontSize="11" Foreground="{DynamicResource OnAccentBrush}" />
+                            </Border>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource NavTab}" Content="Online" GroupName="nav" IsChecked="{Binding IsOnline}" />
+                    <RadioButton Style="{StaticResource NavTab}" Content="Tools" GroupName="nav" IsChecked="{Binding IsTools}" />
+                    <RadioButton Style="{StaticResource NavTab}" Content="Settings" GroupName="nav" IsChecked="{Binding IsSettings}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal">
+                    <Button Style="{StaticResource IconButton}" Content="&#xE790;" ToolTip="Next theme" Click="NextTheme_Click" WindowChrome.IsHitTestVisibleInChrome="True" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <Button Style="{StaticResource Caption}" Content="&#xE921;" Click="Minimize_Click" ToolTip="Minimise" />
+                    <Button x:Name="MaxButton" Style="{StaticResource Caption}" Content="&#xE922;" Click="Maximize_Click" ToolTip="Maximise" />
+                    <Button Style="{StaticResource CaptionClose}" Content="&#xE8BB;" Click="Close_Click" ToolTip="Close" />
+                </StackPanel>
+            </Grid>
+
+            <!-- ================= LIBRARY ================= -->
+            <Grid Grid.Row="1" Margin="18,6,18,12" Visibility="{Binding IsLibrary, Converter={StaticResource BoolVis}}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" MinWidth="420" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="460" />
+                </Grid.ColumnDefinitions>
+
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Button Style="{StaticResource Primary}" Click="AddFiles_Click" ToolTip="Add package files (Ctrl+O)">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" Margin="0,0,7,0" FontSize="12" />
+                                <TextBlock Text="Add packages" />
+                            </StackPanel>
+                        </Button>
+                        <Button Grid.Column="1" Margin="8,0,0,0" Click="AddFolder_Click" ToolTip="Add every package in a folder">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE8B7;" Style="{StaticResource Icon}" Margin="0,0,7,0" FontSize="13" />
+                                <TextBlock Text="Add folder" />
+                            </StackPanel>
+                        </Button>
+                        <TextBox Grid.Column="2" x:Name="SearchBox" Margin="10,0" Tag="Search title, ID or file name" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
+                        <ComboBox Grid.Column="3" Width="132" ItemsSource="{Binding Filters}" SelectedItem="{Binding Filter}" ToolTip="Show only some packages" />
+                        <Border Grid.Column="4" Background="{DynamicResource SurfaceBrush}" CornerRadius="9" Padding="3" Margin="10,0,0,0">
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton Style="{StaticResource Segment}" GroupName="view" IsChecked="{Binding IsListView}" ToolTip="List">
+                                    <TextBlock Text="&#xEA37;" Style="{StaticResource Icon}" FontSize="13" />
+                                </RadioButton>
+                                <RadioButton Style="{StaticResource Segment}" GroupName="view" IsChecked="{Binding IsTileView}" ToolTip="Covers">
+                                    <TextBlock Text="&#xECA5;" Style="{StaticResource Icon}" FontSize="13" />
+                                </RadioButton>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <Border Grid.Row="1" Style="{StaticResource Card}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <ListBox x:Name="PackageList" ItemsSource="{Binding View}" SelectionMode="Extended" Padding="6"
+                                     ItemContainerStyle="{StaticResource RowItem}" ItemTemplate="{StaticResource PackageRow}"
+                                     SelectionChanged="PackageList_SelectionChanged" MouseDoubleClick="PackageList_DoubleClick" KeyDown="PackageList_KeyDown"
+                                     VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
+                                <ListBox.ContextMenu>
+                                    <ContextMenu Opened="PackageMenu_Opened">
+                                        <MenuItem Header="Extract…" Click="Extract_Click" InputGestureText="Ctrl+E">
+                                            <MenuItem.Icon><TextBlock Text="&#xE8DE;" Style="{StaticResource Icon}" FontSize="13" /></MenuItem.Icon>
+                                        </MenuItem>
+                                        <MenuItem Header="Extract here (own folder beside the package)" Click="ExtractHere_Click" />
+                                        <Separator />
+                                        <MenuItem Header="Rebuild with changes…" Click="Rebuild_Click">
+                                            <MenuItem.Icon><TextBlock Text="&#xE90F;" Style="{StaticResource Icon}" FontSize="13" /></MenuItem.Icon>
+                                        </MenuItem>
+                                        <MenuItem Header="Merge game with updates…" Click="Merge_Click" />
+                                        <MenuItem Header="Validate" Click="Validate_Click">
+                                            <MenuItem.Icon><TextBlock Text="&#xE73E;" Style="{StaticResource Icon}" FontSize="13" /></MenuItem.Icon>
+                                        </MenuItem>
+                                        <MenuItem Header="Rename from template…" Click="Rename_Click" />
+                                        <MenuItem Header="Join split parts" Click="Join_Click" />
+                                        <Separator />
+                                        <MenuItem Header="Look up online" Click="LookupOnline_Click">
+                                            <MenuItem.Icon><TextBlock Text="&#xE774;" Style="{StaticResource Icon}" FontSize="13" /></MenuItem.Icon>
+                                        </MenuItem>
+                                        <MenuItem Header="Copy title ID" Click="CopyTitleId_Click" />
+                                        <MenuItem Header="Copy content ID" Click="CopyContentId_Click" />
+                                        <MenuItem Header="Copy file path" Click="CopyPath_Click" />
+                                        <MenuItem Header="Show in Explorer" Click="ShowInExplorer_Click" />
+                                        <Separator />
+                                        <MenuItem Header="Remove from list" Click="Remove_Click" InputGestureText="Del" />
+                                    </ContextMenu>
+                                </ListBox.ContextMenu>
+                            </ListBox>
+
+                            <!-- Empty state -->
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="{Binding IsEmpty, Converter={StaticResource BoolVis}}" MaxWidth="460">
+                                <Border Width="92" Height="92" CornerRadius="46" Background="{DynamicResource AccentFaintBrush}" HorizontalAlignment="Center">
+                                    <TextBlock Text="&#xE7B8;" Style="{StaticResource Icon}" FontSize="38" Foreground="{DynamicResource AccentHoverBrush}" HorizontalAlignment="Center" />
+                                </Border>
+                                <TextBlock Text="Drop packages here" Style="{StaticResource H1}" HorizontalAlignment="Center" Margin="0,18,0,6" />
+                                <TextBlock Style="{StaticResource Muted}" TextAlignment="Center"
+                                           Text="Drag .pkg files or whole folders onto this window, or use Add packages. PS4 and PS5 packages are recognised automatically." />
+                            </StackPanel>
+                            <TextBlock Text="No package matches the search or filter." Style="{StaticResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Visibility="{Binding IsFilteredEmpty, Converter={StaticResource BoolVis}}" />
+
+                            <Border Grid.Row="1" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="14,8">
+                                <Grid>
+                                    <TextBlock Text="{Binding LibrarySummary}" Foreground="{DynamicResource FaintBrush}" FontSize="12" VerticalAlignment="Center" />
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                        <ProgressBar Width="120" IsIndeterminate="True" Height="3" VerticalAlignment="Center" Margin="0,0,10,0" Visibility="{Binding IsLoading, Converter={StaticResource BoolVis}}" />
+                                        <Button Content="Select all" Style="{StaticResource Ghost}" MinHeight="26" Padding="9,2" FontSize="12" Click="SelectAll_Click" />
+                                        <Button Content="Clear list" Style="{StaticResource Ghost}" MinHeight="26" Padding="9,2" FontSize="12" Click="ClearLibrary_Click" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- ============ Detail pane ============ -->
+                <Border Grid.Column="2" Style="{StaticResource Card}" ClipToBounds="True">
+                    <Grid>
+                        <!-- Nothing selected -->
+                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="300" Visibility="{Binding NoSelection, Converter={StaticResource BoolVis}}">
+                            <TextBlock Text="&#xE946;" Style="{StaticResource Icon}" FontSize="30" Foreground="{DynamicResource FaintBrush}" HorizontalAlignment="Center" />
+                            <TextBlock Text="Select a package to see its details, or several to work on them together." Style="{StaticResource Muted}" TextAlignment="Center" Margin="0,12,0,0" />
+                        </StackPanel>
+
+                        <!-- Several selected -->
+                        <StackPanel Margin="22" Visibility="{Binding IsMulti, Converter={StaticResource BoolVis}}">
+                            <TextBlock Text="{Binding SelectionTitle}" Style="{StaticResource H1}" />
+                            <TextBlock Text="{Binding SelectionSummary}" Style="{StaticResource Muted}" Margin="0,6,0,18" />
+                            <Button Style="{StaticResource Primary}" Click="Extract_Click" HorizontalAlignment="Stretch" Height="40">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE8DE;" Style="{StaticResource Icon}" Margin="0,0,8,0" />
+                                    <TextBlock Text="Extract all selected…" />
+                                </StackPanel>
+                            </Button>
+                            <Button Content="Merge game with its updates…" Click="Merge_Click" Margin="0,8,0,0" Height="38" />
+                            <Button Content="Validate all" Click="Validate_Click" Margin="0,8,0,0" Height="38" />
+                            <Button Content="Rename from template…" Click="Rename_Click" Margin="0,8,0,0" Height="38" />
+                            <Button Content="Export list (CSV / JSON)…" Click="Export_Click" Margin="0,8,0,0" Height="38" />
+                            <Button Content="Remove from list" Click="Remove_Click" Margin="0,8,0,0" Height="38" Style="{StaticResource Ghost}" />
+                        </StackPanel>
+
+                        <!-- One selected -->
+                        <Grid Visibility="{Binding IsSingle, Converter={StaticResource BoolVis}}">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+
+                            <!-- Hero: blurred artwork fading into the panel -->
+                            <Grid Height="178" ClipToBounds="True">
+                                <Border>
+                                    <Border.Background>
+                                        <ImageBrush ImageSource="{Binding Selected.Icon}" Stretch="UniformToFill" />
+                                    </Border.Background>
+                                    <Border.Effect>
+                                        <BlurEffect Radius="34" KernelType="Gaussian" RenderingBias="Performance" />
+                                    </Border.Effect>
+                                </Border>
+                                <Border Background="{DynamicResource HeroFade}" />
+                                <Grid Margin="20,0,18,16" VerticalAlignment="Bottom">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Width="104" Height="104" CornerRadius="14" Background="{DynamicResource Surface2Brush}" Margin="0,0,16,0">
+                                        <Border.Effect>
+                                            <DropShadowEffect BlurRadius="22" ShadowDepth="6" Opacity="0.45" />
+                                        </Border.Effect>
+                                        <Grid>
+                                            <TextBlock Text="&#xE7B8;" Style="{StaticResource Icon}" FontSize="36" Foreground="{DynamicResource FaintBrush}" HorizontalAlignment="Center"
+                                                       Visibility="{Binding Selected.NoIcon, Converter={StaticResource BoolVis}}" />
+                                            <Border CornerRadius="14">
+                                                <Border.Background>
+                                                    <ImageBrush ImageSource="{Binding Selected.Icon}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
+                                                </Border.Background>
+                                            </Border>
+                                        </Grid>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Bottom">
+                                        <TextBlock Text="{Binding Selected.DisplayTitle}" FontFamily="{StaticResource DisplayFont}" FontSize="21" FontWeight="SemiBold" TextWrapping="Wrap" MaxHeight="58" />
+                                        <WrapPanel Margin="0,8,0,0">
+                                            <Border Style="{StaticResource Chip}" Background="{DynamicResource AccentSoftBrush}"><TextBlock Text="{Binding Selected.Platform}" Foreground="{DynamicResource TextBrush}" /></Border>
+                                            <Border Style="{StaticResource Chip}"><TextBlock Text="{Binding Selected.Kind}" /></Border>
+                                            <Border Style="{StaticResource Chip}"><TextBlock Text="{Binding Selected.Signing}" /></Border>
+                                            <Border Style="{StaticResource Chip}" ToolTip="{Binding Selected.StateTip}">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="{Binding Selected.StateGlyph}" Style="{StaticResource Icon}" FontSize="11" Margin="0,0,5,0" />
+                                                    <TextBlock Text="{Binding Selected.StateText}" />
+                                                </StackPanel>
+                                            </Border>
+                                        </WrapPanel>
+                                    </StackPanel>
+                                </Grid>
+                            </Grid>
+
+                            <!-- Actions -->
+                            <Grid Grid.Row="1" Margin="18,2,18,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Button Style="{StaticResource Primary}" Click="Extract_Click" Height="38" ToolTip="Choose what to extract and where (Ctrl+E)">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE8DE;" Style="{StaticResource Icon}" Margin="0,0,8,0" />
+                                        <TextBlock Text="Extract…" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Grid.Column="1" Content="Rebuild…" Click="Rebuild_Click" Margin="8,0,0,0" Height="38" ToolTip="Change details or files and build a new package" />
+                                <Button Grid.Column="2" Content="Validate" Click="Validate_Click" Margin="8,0,0,0" Height="38" ToolTip="Check every digest and signature" />
+                                <Button Grid.Column="3" Style="{StaticResource IconButton}" Content="&#xE712;" Margin="6,0,0,0" Height="38" Click="More_Click" ToolTip="More actions" />
+                            </Grid>
+
+                            <!-- Tabs -->
+                            <Border Grid.Row="2" Background="{DynamicResource SurfaceBrush}" CornerRadius="9" Padding="3" Margin="18,0,18,10" HorizontalAlignment="Left">
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton Style="{StaticResource Segment}" Content="Overview" GroupName="tab" IsChecked="{Binding TabOverview}" />
+                                    <RadioButton Style="{StaticResource Segment}" Content="Parameters" GroupName="tab" IsChecked="{Binding TabParams}" />
+                                    <RadioButton Style="{StaticResource Segment}" Content="Entries" GroupName="tab" IsChecked="{Binding TabEntries}" />
+                                    <RadioButton Style="{StaticResource Segment}" Content="Files" GroupName="tab" IsChecked="{Binding TabFiles}" />
+                                    <RadioButton Style="{StaticResource Segment}" Content="Online" GroupName="tab" IsChecked="{Binding TabOnline}" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Overview -->
+                            <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" Visibility="{Binding TabOverview, Converter={StaticResource BoolVis}}">
+                                <StackPanel Margin="20,2,16,16">
+                                    <ItemsControl ItemsSource="{Binding Selected.Problems}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Background="{DynamicResource WarningSoftBrush}" CornerRadius="9" Padding="11,8" Margin="0,0,0,8">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="24" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Text="&#xE7BA;" Style="{StaticResource Icon}" Foreground="{DynamicResource WarningBrush}" VerticalAlignment="Top" Margin="0,2,0,0" FontSize="13" />
+                                                        <TextBlock Grid.Column="1" Text="{Binding}" TextWrapping="Wrap" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <Border Background="{DynamicResource Surface2Brush}" CornerRadius="9" Padding="11,8" Margin="0,0,0,12"
+                                            Visibility="{Binding Selected.HasLockReason, Converter={StaticResource BoolVis}}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="24" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="&#xE72E;" Style="{StaticResource Icon}" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Top" Margin="0,2,0,0" FontSize="13" />
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Text="{Binding Selected.LockReason}" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" />
+                                                <Button Content="Try a passcode or key…" Style="{StaticResource Link}" Click="TryKey_Click" Margin="0,5,0,0" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                    <ItemsControl ItemsSource="{Binding Selected.OverviewRows}" ItemTemplate="{StaticResource InfoRowTemplate}" />
+                                </StackPanel>
+                            </ScrollViewer>
+
+                            <!-- Parameters -->
+                            <ListBox Grid.Row="3" Margin="12,0,8,10" ItemsSource="{Binding Selected.Info.Sfo}" ItemContainerStyle="{StaticResource PlainItem}"
+                                     Visibility="{Binding TabParams, Converter={StaticResource BoolVis}}">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="170" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding Name}" Foreground="{DynamicResource MutedBrush}" FontFamily="{StaticResource MonoFont}" FontSize="12" Margin="0,1,8,0" TextWrapping="Wrap" />
+                                            <StackPanel Grid.Column="1">
+                                                <TextBox Text="{Binding Value, Mode=OneWay}" Style="{StaticResource Selectable}" />
+                                                <TextBlock Text="{Binding Meaning}" Foreground="{DynamicResource FaintBrush}" FontSize="11.5" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+
+                            <!-- Entries -->
+                            <ListBox Grid.Row="3" Margin="12,0,8,10" ItemsSource="{Binding Selected.Info.Entries}" ItemContainerStyle="{StaticResource PlainItem}"
+                                     Visibility="{Binding TabEntries, Converter={StaticResource BoolVis}}">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="52" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="78" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding Id, StringFormat={}{0:X4}}" Foreground="{DynamicResource FaintBrush}" FontFamily="{StaticResource MonoFont}" FontSize="12" />
+                                            <TextBlock Grid.Column="1" Text="{Binding DisplayName}" />
+                                            <TextBlock Grid.Column="2" Text="&#xE72E;" Style="{StaticResource Icon}" FontSize="11" Foreground="{DynamicResource FaintBrush}" Margin="6,0"
+                                                       Visibility="{Binding Encrypted, Converter={StaticResource BoolVis}}" ToolTip="Stored encrypted" />
+                                            <TextBlock Grid.Column="3" Text="{Binding Size, StringFormat={}{0:N0}}" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Right" FontSize="12" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+
+                            <!-- Files -->
+                            <Grid Grid.Row="3" Margin="14,0,10,12" Visibility="{Binding TabFiles, Converter={StaticResource BoolVis}}">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <TextBlock Text="{Binding TreeStatus}" Style="{StaticResource Muted}" Margin="6,0,6,8" />
+                                <TreeView x:Name="FileTree" Grid.Row="1" ItemsSource="{Binding TreeRoots}">
+                                    <TreeView.ItemTemplate>
+                                        <HierarchicalDataTemplate ItemsSource="{Binding Children}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding Glyph}" Style="{StaticResource Icon}" FontSize="13" Foreground="{DynamicResource MutedBrush}" Margin="0,0,7,0" />
+                                                <TextBlock Text="{Binding Name}" />
+                                                <TextBlock Text="{Binding SizeText}" Foreground="{DynamicResource FaintBrush}" Margin="10,0,0,0" FontSize="12" />
+                                            </StackPanel>
+                                        </HierarchicalDataTemplate>
+                                    </TreeView.ItemTemplate>
+                                </TreeView>
+                                <Button Grid.Row="2" Content="Extract the selected file or folder…" Click="ExtractNode_Click" Margin="0,8,0,0" HorizontalAlignment="Left"
+                                        Visibility="{Binding HasTree, Converter={StaticResource BoolVis}}" />
+                            </Grid>
+
+                            <!-- Online -->
+                            <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" Visibility="{Binding TabOnline, Converter={StaticResource BoolVis}}">
+                                <StackPanel Margin="20,2,16,16">
+                                    <Grid Margin="0,0,0,12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Style="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center" Margin="0,0,10,0"
+                                                   Text="Asks Sony's public servers for this title's name, artwork and latest update. Only the title ID is sent." />
+                                        <Button Grid.Column="1" Style="{StaticResource Primary}" Command="{Binding Selected.Online.LookupCommand}" VerticalAlignment="Top">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="&#xE774;" Style="{StaticResource Icon}" Margin="0,0,7,0" FontSize="13" />
+                                                <TextBlock Text="Look up" />
+                                            </StackPanel>
+                                        </Button>
+                                    </Grid>
+                                    <ContentControl Content="{Binding Selected.Online}" Focusable="False" />
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Grid>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- ================= QUEUE ================= -->
+            <Grid Grid.Row="1" Margin="18,6,18,12" Visibility="{Binding IsQueue, Converter={StaticResource BoolVis}}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="460" />
+                </Grid.ColumnDefinitions>
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Grid Margin="2,2,0,10">
+                        <TextBlock Text="Queue" Style="{StaticResource H1}" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button Content="Cancel all" Click="CancelAll_Click" Margin="0,0,8,0" />
+                            <Button Content="Clear finished" Click="ClearFinished_Click" />
+                        </StackPanel>
+                    </Grid>
+                    <Border Grid.Row="1" Style="{StaticResource Card}">
+                        <Grid>
+                            <ListBox x:Name="JobList" ItemsSource="{Binding Jobs.Jobs}" ItemContainerStyle="{StaticResource RowItem}" ItemTemplate="{StaticResource JobRow}" Padding="6"
+                                     SelectedItem="{Binding SelectedJob}" />
+                            <TextBlock Text="Nothing has been queued yet. Extractions, builds and downloads appear here." Style="{StaticResource Muted}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding NoJobs, Converter={StaticResource BoolVis}}" />
+                        </Grid>
+                    </Border>
+                </Grid>
+                <Border Grid.Column="2" Style="{StaticResource Card}" Margin="0,48,0,0">
+                    <Grid Margin="16,14">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="LOG" Style="{StaticResource Label}" />
+                        <TextBox Grid.Row="1" Text="{Binding SelectedJob.LogText, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                                 FontFamily="{StaticResource MonoFont}" FontSize="12" VerticalContentAlignment="Top" AcceptsReturn="True" Tag="Select a job to read its log." />
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- ================= ONLINE ================= -->
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Visibility="{Binding IsOnline, Converter={StaticResource BoolVis}}">
+                <StackPanel Margin="20,8,20,20" MaxWidth="940" HorizontalAlignment="Left">
+                    <TextBlock Text="Online" Style="{StaticResource H1}" />
+                    <TextBlock Style="{StaticResource Muted}" Margin="0,6,0,14"
+                               Text="Look a title up on Sony's public servers: name, cover, edition, region and the latest official update with its direct download links. Enter a title ID or content ID, or paste a link to a version XML, a manifest JSON or a .pkg on Sony's servers (for example one copied from OrbisPatches or ProsperoPatches). Only what you type is sent." />
+                    <Grid Margin="0,0,0,16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="OnlineBox" Tag="CUSA00001  ·  PPSA01234  ·  UP9000-CUSA07408_00-00000000GODOFWAR  ·  https://…-version.xml" MinHeight="40"
+                                 Text="{Binding OnlinePage.QueryText, UpdateSourceTrigger=PropertyChanged}" KeyDown="OnlineBox_KeyDown" />
+                        <Button Grid.Column="1" Style="{StaticResource Primary}" Margin="10,0,0,0" Height="40" Padding="20,0" Command="{Binding OnlinePage.LookupCommand}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE721;" Style="{StaticResource Icon}" Margin="0,0,8,0" FontSize="13" />
+                                <TextBlock Text="Look up" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                    <ContentControl Content="{Binding OnlinePage}" Focusable="False" />
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ================= TOOLS ================= -->
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Visibility="{Binding IsTools, Converter={StaticResource BoolVis}}">
+                <StackPanel Margin="20,8,20,20">
+                    <TextBlock Text="Tools" Style="{StaticResource H1}" Margin="0,0,0,14" />
+                    <WrapPanel>
+                        <Button Style="{StaticResource ToolCard}" Click="ToolBuild_Click">
+                            <StackPanel>
+                                <TextBlock Text="&#xE7B8;" Style="{StaticResource Icon}" FontSize="24" Foreground="{DynamicResource AccentHoverBrush}" HorizontalAlignment="Left" />
+                                <TextBlock Text="Build a package" Style="{StaticResource H2}" Margin="0,10,0,3" />
+                                <TextBlock Text="From a .gp4 project or a prepared folder with sce_sys." Style="{StaticResource Muted}" FontSize="12" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource ToolCard}" Click="ToolMerge_Click">
+                            <StackPanel>
+                                <TextBlock Text="&#xE8AB;" Style="{StaticResource Icon}" FontSize="24" Foreground="{DynamicResource AccentHoverBrush}" HorizontalAlignment="Left" />
+                                <TextBlock Text="Merge game + updates" Style="{StaticResource H2}" Margin="0,10,0,3" />
+                                <TextBlock Text="One package that installs already updated." Style="{StaticResource Muted}" FontSize="12" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource ToolCard}" Click="ToolStandaloneUpdate_Click">
+                            <StackPanel>
+                                <TextBlock Text="&#xE71C;" Style="{StaticResource Icon}" FontSize="24" Foreground="{DynamicResource AccentHoverBrush}" HorizontalAlignment="Left" />
+                                <TextBlock Text="Standalone update" Style="{StaticResource H2}" Margin="0,10,0,3" />
+                                <TextBlock Text="Build a patch package tied to its base game, with orbis-pub-cmd." Style="{StaticResource Muted}" FontSize="12" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource ToolCard}" Click="ToolProject_Click">
+                            <StackPanel>
+                                <TextBlock Text="&#xE8A5;" Style="{StaticResource Icon}" FontSize="24" Foreground="{DynamicResource AccentHoverBrush}" HorizontalAlignment="Left" />
+                                <TextBlock Text="Create a project (.gp4)" Style="{StaticResource H2}" Margin="0,10,0,3" />
+                                <TextBlock Text="Describe a folder so it can be built here or elsewhere." Style="{StaticResource Muted}" FontSize="12" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource ToolCard}" Click="ToolSfo_Click">
+                            <StackPanel>
+                                <TextBlock Text="&#xE70F;" Style="{StaticResource Icon}" FontSize="24" Foreground="{DynamicResource AccentHoverBrush}" HorizontalAlignment="Left" />
+                                <TextBlock Text="Edit param.sfo" Style="{StaticResource H2}" Margin="0,10,0,3" />
+                                <TextBlock Text="Change title, versions and any other value, with size checks." Style="{StaticResource Muted}" FontSize="12" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource ToolCard}" Click="ToolJoin_Click">
+                            <StackPanel>
+                                <TextBlock Text="&#xE71B;" Style="{StaticResource Icon}" FontSize="24" Foreground="{DynamicResource AccentHoverBrush}" HorizontalAlignment="Left" />
+                                <TextBlock Text="Join split parts" Style="{StaticResource H2}" Margin="0,10,0,3" />
+                                <TextBlock Text="Turn name_0.pkg, name_1.pkg… into one file." Style="{StaticResource Muted}" FontSize="12" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource ToolCard}" Click="Rename_Click">
+                            <StackPanel>
+                                <TextBlock Text="&#xE8AC;" Style="{StaticResource Icon}" FontSize="24" Foreground="{DynamicResource AccentHoverBrush}" HorizontalAlignment="Left" />
+                                <TextBlock Text="Rename from a template" Style="{StaticResource H2}" Margin="0,10,0,3" />
+                                <TextBlock Text="Give the selected (or all) packages consistent names." Style="{StaticResource Muted}" FontSize="12" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource ToolCard}" Click="Export_Click">
+                            <StackPanel>
+                                <TextBlock Text="&#xE9F9;" Style="{StaticResource Icon}" FontSize="24" Foreground="{DynamicResource AccentHoverBrush}" HorizontalAlignment="Left" />
+                                <TextBlock Text="Export the list" Style="{StaticResource H2}" Margin="0,10,0,3" />
+                                <TextBlock Text="CSV for spreadsheets or JSON for scripts." Style="{StaticResource Muted}" FontSize="12" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource ToolCard}" Click="ToolCli_Click">
+                            <StackPanel>
+                                <TextBlock Text="&#xE756;" Style="{StaticResource Icon}" FontSize="24" Foreground="{DynamicResource AccentHoverBrush}" HorizontalAlignment="Left" />
+                                <TextBlock Text="Command line" Style="{StaticResource H2}" Margin="0,10,0,3" />
+                                <TextBlock Text="Everything here also works from scripts. Show the commands." Style="{StaticResource Muted}" FontSize="12" />
+                            </StackPanel>
+                        </Button>
+                    </WrapPanel>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ================= SETTINGS ================= -->
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Visibility="{Binding IsSettings, Converter={StaticResource BoolVis}}">
+                <StackPanel Margin="20,8,20,24" MaxWidth="900" HorizontalAlignment="Left">
+                    <TextBlock Text="Settings" Style="{StaticResource H1}" Margin="0,0,0,14" />
+
+                    <TextBlock Text="APPEARANCE" Style="{StaticResource Label}" />
+                    <ItemsControl x:Name="ThemeList" Margin="0,0,0,18">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <RadioButton GroupName="theme" Style="{StaticResource OptionCard}" Width="278" Margin="0,0,10,10" Tag="{Binding Id}"
+                                             IsChecked="{Binding IsCurrent, Mode=OneWay}" Checked="Theme_Checked">
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Border Width="18" Height="18" CornerRadius="9" Background="{Binding Swatch1}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" />
+                                            <Border Width="18" Height="18" CornerRadius="9" Background="{Binding Swatch2}" Margin="-5,0,0,0" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" />
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="9,0,0,0" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding Description}" Style="{StaticResource Muted}" FontSize="12" Margin="0,5,0,0" />
+                                    </StackPanel>
+                                </RadioButton>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock Text="KEYS" Style="{StaticResource Label}" />
+                    <Border Style="{StaticResource Card}" Padding="16,14" Margin="0,0,0,18">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Muted}" Margin="0,0,0,8"
+                                       Text="Passcodes to try when a package is opened, one per line (32 characters each). The all-zero passcode used by most fake packages is always tried. Retail packages only open with their own passcode or EKPFS key." />
+                            <TextBox x:Name="PasscodeBox" AcceptsReturn="True" Height="86" VerticalContentAlignment="Top" FontFamily="{StaticResource MonoFont}" VerticalScrollBarVisibility="Auto"
+                                     Tag="One passcode per line" LostFocus="PasscodeBox_LostFocus" />
+                            <TextBlock Style="{StaticResource Muted}" Margin="0,14,0,8"
+                                       Text="Community key database: one &quot;CONTENT_ID=passcode&quot; or &quot;CONTENT_ID=ekpfs&quot; per line. These let PkgForge open retail packages whose key is not stored in the file." />
+                            <TextBox x:Name="KeyEntriesBox" AcceptsReturn="True" Height="86" VerticalContentAlignment="Top" FontFamily="{StaticResource MonoFont}" VerticalScrollBarVisibility="Auto"
+                                     Tag="UP0000-CUSA00000_00-EXAMPLE0000000=00000000000000000000000000000000" LostFocus="KeyEntriesBox_LostFocus" />
+                            <TextBlock Style="{StaticResource Muted}" Margin="0,14,0,8"
+                                       Text="Retail signing key (RSA-2048, hex). Used when a package is built retail-signed so it installs on an unmodified console. Leave empty to sign with the fake key." />
+                            <TextBox x:Name="RetailKeyBox" Height="30" VerticalContentAlignment="Center" FontFamily="{StaticResource MonoFont}"
+                                     Tag="Hex retail key (optional)" LostFocus="RetailKeyBox_LostFocus" />
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Text="SOURCES AND TOOLS" Style="{StaticResource Label}" />
+                    <Border Style="{StaticResource Card}" Padding="16,14" Margin="0,0,0,18">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Muted}" Margin="0,0,0,8"
+                                       Text="Extra hosts the app may contact, beyond the built-in sources (Sony, OrbisPatches, ProsperoPatches). One host per line. Any other host is refused." />
+                            <TextBox x:Name="ExtraHostsBox" AcceptsReturn="True" Height="60" VerticalContentAlignment="Top" FontFamily="{StaticResource MonoFont}" VerticalScrollBarVisibility="Auto"
+                                     Tag="One host per line" LostFocus="ExtraHostsBox_LostFocus" />
+                            <TextBlock Style="{StaticResource Muted}" Margin="0,14,0,8"
+                                       Text="Folder the leaked Sony publishing tools (orbis-pub-cmd, prospero-pub-cmd) are looked for in. Leave empty to use the tools bundled next to the app. Standalone PS4 updates need orbis-pub-cmd." />
+                            <TextBox x:Name="SdkToolsBox" Height="30" VerticalContentAlignment="Center" FontFamily="{StaticResource MonoFont}"
+                                     Tag="Tools folder (optional)" LostFocus="SdkToolsBox_LostFocus" />
+                            <TextBlock Style="{StaticResource Muted}" Margin="0,14,0,8"
+                                       Text="Default signing for built packages: fake (installs on a jailbroken console) or retail (installs on an unmodified console)." />
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton x:Name="SigningFake" GroupName="signing" Content="Fake-signed" Margin="0,0,16,0" Checked="Signing_Checked" />
+                                <RadioButton x:Name="SigningRetail" GroupName="signing" Content="Retail-signed" Checked="Signing_Checked" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Text="LIBRARY AND ONLINE" Style="{StaticResource Label}" />
+                    <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,18">
+                        <StackPanel>
+                            <CheckBox Content="Remember the package list between sessions" IsChecked="{Binding Settings.RememberLibrary}" />
+                            <CheckBox Content="Include sub-folders when a folder is added" IsChecked="{Binding Settings.ScanSubfolders}" />
+                            <CheckBox Content="Open the output folder when an extraction finishes" IsChecked="{Binding Settings.OpenFolderWhenDone}" />
+                            <CheckBox IsChecked="{Binding Settings.AutoOnlineLookup}">
+                                <StackPanel>
+                                    <TextBlock Text="Look titles up online automatically when a package is selected" />
+                                    <TextBlock Text="Off by default. When on, the title ID of the selected package is sent to Sony's public servers to fetch its name, cover and latest update." Style="{StaticResource Muted}" FontSize="12" />
+                                </StackPanel>
+                            </CheckBox>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Text="INSTALLATION" Style="{StaticResource Label}" />
+                    <Border Style="{StaticResource Card}" Padding="16,14" Margin="0,0,0,18">
+                        <StackPanel>
+                            <TextBlock x:Name="InstallStatus" Style="{StaticResource Muted}" Margin="0,0,0,10" />
+                            <CheckBox x:Name="OptStartMenu" Content="Start menu shortcut" IsChecked="True" />
+                            <CheckBox x:Name="OptDesktop" Content="Desktop shortcut" />
+                            <CheckBox x:Name="OptShell" Content="Right-click menu for .pkg files (Open with PkgForge, Extract here)" IsChecked="True" />
+                            <CheckBox x:Name="OptPath" Content="&quot;pkgforge&quot; command in terminals" IsChecked="True" />
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <Button x:Name="InstallButton" Content="Install for me" Style="{StaticResource Primary}" Click="Install_Click" />
+                                <Button x:Name="UninstallButton" Content="Uninstall" Margin="8,0,0,0" Click="Uninstall_Click" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Text="ABOUT" Style="{StaticResource Label}" />
+                    <Border Style="{StaticResource Card}" Padding="16,14">
+                        <StackPanel>
+                            <TextBlock x:Name="AboutText" Style="{StaticResource Muted}" />
+                            <TextBlock Style="{StaticResource Muted}" Margin="0,8,0,0"
+                                       Text="PS4 packages are read and built with LibOrbisPkg (LGPL-3.0, © Maxton and contributors, OpenOrbis fork) with documented fixes; PS5 fake packages are read with ProsperoPkgTool (MIT, © pearlxcore). Their sources, licences and any changes ship with this project. PkgForge is not affiliated with or endorsed by Sony Interactive Entertainment. PlayStation, PS4 and PS5 are trademarks of their owner." />
+                            <TextBlock x:Name="SettingsPathText" Foreground="{DynamicResource FaintBrush}" FontSize="12" Margin="0,8,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ================= Status strip ================= -->
+            <Border Grid.Row="2" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Background="{DynamicResource SurfaceBrush}" Padding="18,7" Cursor="Hand" MouseLeftButtonUp="Status_Click">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{Binding Jobs.Summary}" FontWeight="SemiBold" VerticalAlignment="Center" MaxWidth="420" />
+                    <TextBlock Grid.Column="1" Text="{Binding Jobs.Current.Status}" Foreground="{DynamicResource MutedBrush}" Margin="14,0" VerticalAlignment="Center" FontSize="12.5" />
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Visibility="{Binding Jobs.IsBusy, Converter={StaticResource BoolVis}}">
+                        <ProgressBar Width="220" Value="{Binding Jobs.Current.Progress, Mode=OneWay}" IsIndeterminate="{Binding Jobs.Current.Indeterminate}" VerticalAlignment="Center" />
+                        <Button Style="{StaticResource IconButton}" Content="&#xE711;" Width="26" Height="26" Margin="8,0,0,0" ToolTip="Cancel the running job" Command="{Binding Jobs.Current.CancelCommand}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- Drop overlay -->
+        <Border x:Name="DropOverlay" Background="#B0000000" Visibility="Collapsed" IsHitTestVisible="False">
+            <Border BorderBrush="{DynamicResource AccentBrush}" BorderThickness="3" CornerRadius="18" Margin="26" Background="{DynamicResource AccentFaintBrush}">
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                    <TextBlock Text="&#xE896;" Style="{StaticResource Icon}" FontSize="46" Foreground="White" HorizontalAlignment="Center" />
+                    <TextBlock Text="Drop to add to the library" FontFamily="{StaticResource DisplayFont}" FontSize="24" FontWeight="SemiBold" Foreground="White" Margin="0,14,0,0" />
+                </StackPanel>
+            </Border>
+        </Border>
+
+        <!-- Transient message -->
+        <Border x:Name="Toast" Background="{DynamicResource PopupBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="11" Padding="16,10"
+                HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,58" Visibility="Collapsed" MaxWidth="640">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="20" ShadowDepth="4" Opacity="0.4" />
+            </Border.Effect>
+            <TextBlock x:Name="ToastText" TextWrapping="Wrap" />
+        </Border>
+    </Grid>
+</Window>

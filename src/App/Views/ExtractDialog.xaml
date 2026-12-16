@@ -1,0 +1,137 @@
+<local:DialogWindow x:Class="PkgForge.App.Views.ExtractDialog"
+                    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:local="clr-namespace:PkgForge.App.Views"
+                    Title="Extract" Width="1040" Height="720" MinWidth="860" MinHeight="600">
+    <Grid Margin="22,4,22,18">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="430" />
+            <ColumnDefinition Width="18" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
+            <StackPanel>
+                <TextBlock Text="WHERE" Style="{StaticResource Label}" />
+                <RadioButton x:Name="DestNext" GroupName="dest" Style="{StaticResource OptionCard}" Checked="Changed">
+                    <StackPanel>
+                        <TextBlock Text="Next to each package" FontWeight="SemiBold" />
+                        <TextBlock Text="Output goes into the same folder its .pkg file is in." Style="{StaticResource Muted}" FontSize="12" />
+                    </StackPanel>
+                </RadioButton>
+                <RadioButton x:Name="DestChosen" GroupName="dest" Style="{StaticResource OptionCard}" Checked="Changed">
+                    <StackPanel>
+                        <TextBlock Text="In a folder I choose" FontWeight="SemiBold" />
+                        <TextBlock Text="Everything goes under one folder, wherever the packages are." Style="{StaticResource Muted}" FontSize="12" />
+                        <Grid Margin="0,8,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="FolderBox" Tag="Choose a folder…" TextChanged="FolderBox_TextChanged" GotFocus="FolderBox_GotFocus" />
+                            <Button Grid.Column="1" Content="Browse…" Margin="8,0,0,0" Click="Browse_Click" />
+                        </Grid>
+                    </StackPanel>
+                </RadioButton>
+
+                <TextBlock Text="HOW" Style="{StaticResource Label}" Margin="0,10,0,5" />
+                <RadioButton x:Name="LayoutSub" GroupName="layout" Style="{StaticResource OptionCard}" Checked="Changed">
+                    <StackPanel>
+                        <TextBlock Text="Each package in its own folder" FontWeight="SemiBold" />
+                        <TextBlock Text="A separate subfolder per package, named from the pattern below." Style="{StaticResource Muted}" FontSize="12" />
+                        <Grid Margin="0,8,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="118" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="TemplateBox" TextChanged="Template_TextChanged" FontFamily="{StaticResource MonoFont}" ToolTip="Tokens: {file_name} {title} {title_id} {content_id} {region} {type} {category} {app_ver} {version} {sys_ver} {platform} {label}" />
+                            <ComboBox x:Name="PresetBox" Grid.Column="1" Margin="8,0,0,0" SelectionChanged="Preset_Changed" ToolTip="Ready-made patterns" />
+                        </Grid>
+                        <CheckBox x:Name="NewFolderBox" Margin="0,8,0,0" Click="Changed">
+                            <TextBlock Text="If that folder already has content, make a new one (&quot;name (2)&quot;)" TextWrapping="Wrap" />
+                        </CheckBox>
+                    </StackPanel>
+                </RadioButton>
+                <RadioButton x:Name="LayoutShared" GroupName="layout" Style="{StaticResource OptionCard}" Checked="Changed">
+                    <StackPanel>
+                        <TextBlock Text="All together, directly in the destination" FontWeight="SemiBold" />
+                        <TextBlock Style="{StaticResource Muted}" FontSize="12"
+                                   Text="No subfolders. Packages are laid over each other in the order game → updates (oldest first) → DLC, which gives one patched tree when they belong together." />
+                    </StackPanel>
+                </RadioButton>
+
+                <TextBlock Text="WHAT" Style="{StaticResource Label}" Margin="0,10,0,5" />
+                <Border Style="{StaticResource Card}" Padding="14,8" CornerRadius="10">
+                    <StackPanel>
+                        <CheckBox x:Name="FilesBox" Content="Game files (the package's file system)" Click="Changed" />
+                        <CheckBox x:Name="SysBox" Content="System files (sce_sys: param.sfo, icons, trophies…)" Click="Changed" />
+                        <CheckBox x:Name="Gp4Box" Click="Changed">
+                            <StackPanel>
+                                <TextBlock Text="Project file (Project.gp4) for rebuilding" />
+                                <TextBlock Text="Lets the folder be built back into a package, here or with other tools." Style="{StaticResource Muted}" FontSize="12" />
+                            </StackPanel>
+                        </CheckBox>
+                        <CheckBox x:Name="RawBox" Content="Raw package entries (for research; into _pkg_entries)" Click="Changed" />
+                    </StackPanel>
+                </Border>
+
+                <Grid Margin="0,14,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="14" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="IF A FILE ALREADY EXISTS" Style="{StaticResource Label}" />
+                        <ComboBox x:Name="ExistingBox" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="PASSCODE (OPTIONAL)" Style="{StaticResource Label}" />
+                        <TextBox x:Name="PasscodeBox" Tag="Only for non-default passcodes" FontFamily="{StaticResource MonoFont}" MaxLength="32" TextChanged="Template_TextChanged" />
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Live preview -->
+        <Border Grid.Column="2" Style="{StaticResource Card}">
+            <Grid Margin="16,14,10,12">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <StackPanel Margin="0,0,0,8">
+                    <TextBlock Text="PREVIEW" Style="{StaticResource Label}" />
+                    <TextBlock x:Name="PreviewHeading" Style="{StaticResource H2}" />
+                </StackPanel>
+                <ListBox x:Name="PreviewList" Grid.Row="1" ItemContainerStyle="{StaticResource PlainItem}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="0,2">
+                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap">
+                                    <Run Text="→ " /><Run Text="{Binding Target, Mode=OneWay}" />
+                                </TextBlock>
+                                <TextBlock Text="{Binding Note}" FontSize="11.5" Foreground="{Binding NoteBrush}" TextWrapping="Wrap" Visibility="{Binding HasNote, Converter={StaticResource BoolVis}}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <TextBlock x:Name="SpaceText" Grid.Row="2" Style="{StaticResource Muted}" FontSize="12" Margin="0,8,6,0" />
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="1" Grid.ColumnSpan="3" Margin="0,16,0,0">
+            <CheckBox x:Name="RememberBox" Content="Remember these choices" IsChecked="True" VerticalAlignment="Center" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Cancel" MinWidth="100" Margin="0,0,10,0" IsCancel="True" Click="Cancel_Click" />
+                <Button x:Name="GoButton" Content="Extract" Style="{StaticResource Primary}" MinWidth="150" Height="38" IsDefault="True" Click="Go_Click" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</local:DialogWindow>

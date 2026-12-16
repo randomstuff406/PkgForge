@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Compiles the unmodified ProsperoPkgTool library sources (MIT, (c) 2026 pearlxcore) from
+    vendor/ProsperoPkgTool into a separate assembly that PkgForge uses to read PS5 fake packages.
+    Only the console front end (Program.cs, CliApplication.cs, ConsoleProgress.cs) is left out.
+    Nothing under vendor/ is edited.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>ProsperoPkgTool</AssemblyName>
+    <RootNamespace>ProsperoPkgTool</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <EnableDefaultEmbeddedResourceItems>false</EnableDefaultEmbeddedResourceItems>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <NoWarn>$(NoWarn);CS1591;CS0649;CS0168;CS0219;CA1416</NoWarn>
+    <Version>0.3.0</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\vendor\ProsperoPkgTool\ProsperoPkgTool\**\*.cs"
+             Exclude="..\..\vendor\ProsperoPkgTool\ProsperoPkgTool\Program.cs;..\..\vendor\ProsperoPkgTool\ProsperoPkgTool\CliApplication.cs;..\..\vendor\ProsperoPkgTool\ProsperoPkgTool\ConsoleProgress.cs;..\..\vendor\ProsperoPkgTool\ProsperoPkgTool\obj\**;..\..\vendor\ProsperoPkgTool\ProsperoPkgTool\bin\**"
+             LinkBase="ProsperoPkgTool" />
+    <EmbeddedResource Include="..\..\vendor\ProsperoPkgTool\ProsperoPkgTool\Keys\passcode.bin" LogicalName="ProsperoPkgTool.Keys.passcode.bin" />
+    <EmbeddedResource Include="..\..\vendor\ProsperoPkgTool\ProsperoPkgTool\Keys\mount_image.bin" LogicalName="ProsperoPkgTool.Keys.mount_image.bin" />
+    <EmbeddedResource Include="..\..\vendor\ProsperoPkgTool\ProsperoPkgTool\Keys\metadata_modulus.bin" LogicalName="ProsperoPkgTool.Keys.metadata_modulus.bin" />
+    <EmbeddedResource Include="..\..\vendor\ProsperoPkgTool\ProsperoPkgTool\Resources\right.sprx" LogicalName="ProsperoPkgTool.Resources.right.sprx" />
+  </ItemGroup>
+</Project>

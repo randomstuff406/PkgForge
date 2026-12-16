@@ -1,0 +1,42 @@
+# Build output
+artifacts/
+dist/
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+publish/
+
+# Visual Studio / Rider
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.idea/
+
+# MSBuild
+*.log
+*.binlog
+msbuild.log
+msbuild.err
+msbuild.warn
+
+# NuGet
+*.nupkg
+packages/
+!packages/build/
+
+# Test results
+[Tt]est[Rr]esult*/
+*.trx
+*.coverage
+coverage*.xml
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Single-file publish host + previous copies
+PkgForge.previous.exe
+PkgForge.backup-*.exe

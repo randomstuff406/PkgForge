@@ -1,0 +1,18 @@
+<Solution>
+  <Folder Name="/src/" />
+  <Folder Name="/src/App/">
+    <Project Path="src/App/PkgForge.App.csproj" />
+  </Folder>
+  <Folder Name="/src/Core/">
+    <Project Path="src/Core/PkgForge.Core.csproj" />
+  </Folder>
+  <Folder Name="/src/Engine/">
+    <Project Path="src/Engine/LibOrbisPkg.Engine.csproj" />
+  </Folder>
+  <Folder Name="/src/ProsperoEngine/">
+    <Project Path="src/ProsperoEngine/ProsperoPkgTool.Engine.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PkgForge.Tests/PkgForge.Tests.csproj" />
+  </Folder>
+</Solution>

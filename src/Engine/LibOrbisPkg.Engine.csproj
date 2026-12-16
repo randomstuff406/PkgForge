@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Compiles the LibOrbisPkg sources (LGPL-3.0, (c) Maxton and contributors; OpenOrbis fork) from
+    vendor/LibOrbisPkg into a separate, replaceable assembly. Nothing in vendor/ is edited; the five
+    files listed in Exclude are replaced by documented patched copies in Patched/ (see PATCHES.md).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>LibOrbisPkg</AssemblyName>
+    <RootNamespace>LibOrbisPkg</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <DefineConstants>$(DefineConstants);CORE</DefineConstants>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <WarningLevel>0</WarningLevel>
+    <NoWarn>$(NoWarn);CS0168;CS0219;CS0649;CS0169;CS0414;SYSLIB0021;SYSLIB0023;SYSLIB0045;CS8981;CA2022;CS0618</NoWarn>
+    <Version>0.2.0</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\vendor\LibOrbisPkg\LibOrbisPkg\**\*.cs" Exclude="..\..\vendor\LibOrbisPkg\LibOrbisPkg\Properties\AssemblyInfo.cs;..\..\vendor\LibOrbisPkg\LibOrbisPkg\PFS\PFSCReader.cs;..\..\vendor\LibOrbisPkg\LibOrbisPkg\PFS\XtsDecryptReader.cs;..\..\vendor\LibOrbisPkg\LibOrbisPkg\PFS\FlatPathTable.cs;..\..\vendor\LibOrbisPkg\LibOrbisPkg\Util\MemoryMapped.cs;..\..\vendor\LibOrbisPkg\LibOrbisPkg\PKG\PkgBuilder.cs;..\..\vendor\LibOrbisPkg\LibOrbisPkg\obj\**;..\..\vendor\LibOrbisPkg\LibOrbisPkg\bin\**" LinkBase="LibOrbisPkg" />
+    <!-- Patched copies of five vendored files; see PATCHES.md -->
+    <Compile Include="Patched\*.cs" />
+    <InternalsVisibleTo Include="PkgForge.Core" />
+    <InternalsVisibleTo Include="PkgForge.Tests" />
+  </ItemGroup>
+</Project>

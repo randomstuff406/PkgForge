@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>PkgForge.App</RootNamespace>
+    <AssemblyName>PkgForge</AssemblyName>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <StartupObject>PkgForge.App.Program</StartupObject>
+    <EnableDefaultApplicationDefinition>false</EnableDefaultApplicationDefinition>
+    <Description>PS4/PS5 package manager</Description>
+    <Copyright>PkgForge contributors. PS4 engine: LibOrbisPkg (LGPL-3.0).</Copyright>
+    <!-- One self-contained file: no .NET install needed on the target machine -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>embedded</DebugType>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+  <!-- Optional: pin the runtime pack version (used to build fully offline from a local package cache) -->
+  <ItemGroup Condition="'$(RuntimePackVersion)' != ''">
+    <KnownFrameworkReference Update="Microsoft.NETCore.App" LatestRuntimeFrameworkVersion="$(RuntimePackVersion)" />
+    <KnownFrameworkReference Update="Microsoft.WindowsDesktop.App" LatestRuntimeFrameworkVersion="$(RuntimePackVersion)" />
+    <KnownFrameworkReference Update="Microsoft.WindowsDesktop.App.WPF" LatestRuntimeFrameworkVersion="$(RuntimePackVersion)" />
+    <KnownFrameworkReference Update="Microsoft.WindowsDesktop.App.WindowsForms" LatestRuntimeFrameworkVersion="$(RuntimePackVersion)" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Core\PkgForge.Core.csproj" />
+    <Resource Include="Assets\app.png" />
+    <Resource Include="Assets\app.ico" />
+  </ItemGroup>
+  <!--
+    The leaked Sony publishing tools, bundled so the app can build standalone PS4 updates and PS5
+    packages with the same command line the community tools use. They are copied next to the exe
+    (a single-file publish cannot embed programs that have to be run); SdkTools finds them there.
+  -->
+  <ItemGroup>
+    <None Include="tools\orbis-pub\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="tools\prospero-pub\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

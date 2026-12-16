@@ -1,0 +1,60 @@
+<local:DialogWindow x:Class="PkgForge.App.Views.SfoDialog"
+                    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:local="clr-namespace:PkgForge.App.Views"
+                    Title="param.sfo" Width="820" Height="700" MinWidth="640" MinHeight="460">
+    <Grid Margin="22,4,22,18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <TextBlock x:Name="PathText" Style="{StaticResource Muted}" FontSize="12" Margin="0,0,0,10" />
+        <Border Grid.Row="1" Style="{StaticResource Card}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12,10,6,10">
+                <ItemsControl x:Name="Rows">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="210" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
+                                    <TextBlock Text="{Binding Name}" FontFamily="{StaticResource MonoFont}" FontSize="12.5" />
+                                    <TextBlock Text="{Binding Kind}" Foreground="{DynamicResource FaintBrush}" FontSize="11" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1">
+                                    <TextBox Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" />
+                                    <TextBlock Text="{Binding Meaning}" Foreground="{DynamicResource FaintBrush}" FontSize="11.5" TextWrapping="Wrap" Margin="2,2,0,0" />
+                                </StackPanel>
+                                <Button Grid.Column="2" Style="{StaticResource IconButton}" Content="&#xE74D;" ToolTip="Delete this value" Margin="6,0,0,0" VerticalAlignment="Top"
+                                        Tag="{Binding}" Click="Delete_Click" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Border>
+        <Grid Grid.Row="2" Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="210" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBox x:Name="NewName" Tag="New key, e.g. TITLE_01" FontFamily="{StaticResource MonoFont}" Margin="0,0,10,0" />
+            <TextBox x:Name="NewValue" Grid.Column="1" Tag="Value (0x… or a known numeric key makes a number)" />
+            <Button Grid.Column="2" Content="Add" Margin="8,0,0,0" Click="Add_Click" />
+        </Grid>
+        <Grid Grid.Row="3" Margin="0,14,0,0">
+            <TextBlock x:Name="ProblemText" Foreground="{DynamicResource WarningBrush}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,330,0" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Close" MinWidth="90" Margin="0,0,10,0" IsCancel="True" Click="Close_Click" />
+                <Button Content="Save as…" MinWidth="100" Margin="0,0,10,0" Click="SaveAs_Click" />
+                <Button Content="Save" Style="{StaticResource Primary}" MinWidth="110" Height="38" Click="Save_Click" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</local:DialogWindow>
