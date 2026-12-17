@@ -61,6 +61,11 @@ public static class Installer
         // A batch shim makes the command line wait for the app and print to the terminal
         File.WriteAllText(Path.Combine(InstallDirectory, "pkgforge.cmd"), "@echo off\r\n\"%~dp0PkgForge.exe\" %*\r\n");
 
+        // The leaked Sony publishing tools live in a "tools" folder next to the exe (SdkTools looks
+        // there); a single-file publish cannot embed programs that have to be run, so copy the folder
+        // alongside the installed exe. Without it the installed copy loses standalone updates.
+        CopyToolsFolder(source, InstallDirectory);
+
         var done = new List<string> { "Installed to " + InstallDirectory };
         if (options.StartMenuShortcut) { CreateShortcut(StartMenuLink, InstalledExe); done.Add("Start menu shortcut"); }
         else TryDelete(StartMenuLink);
@@ -87,6 +92,33 @@ public static class Installer
         else SetPath(false);
 
         return string.Join(", ", done) + ".";
+    }
+
+    /// <summary>
+    /// Copies the leaked Sony publishing tools ("tools" folder) from the source exe's directory into
+    /// the install directory, so the installed copy keeps the standalone-update feature. The source
+    /// folder is the one next to the running exe; when it is absent (a bare portable exe with no
+    /// tools beside it) nothing is copied and the installed copy simply has no tools, which is the
+    /// same state the source was in.
+    /// </summary>
+    private static void CopyToolsFolder(string sourceExe, string installDirectory)
+    {
+        string sourceTools = Path.Combine(Path.GetDirectoryName(sourceExe)!, "tools");
+        if (!Directory.Exists(sourceTools)) return;
+        string destTools = Path.Combine(installDirectory, "tools");
+        CopyDirectory(sourceTools, destTools);
+    }
+
+    private static void CopyDirectory(string source, string destination)
+    {
+        Directory.CreateDirectory(destination);
+        foreach (string dir in Directory.GetDirectories(source, "*", SearchOption.AllDirectories))
+            Directory.CreateDirectory(dir.Replace(source, destination, StringComparison.OrdinalIgnoreCase));
+        foreach (string file in Directory.GetFiles(source, "*", SearchOption.AllDirectories))
+        {
+            string target = file.Replace(source, destination, StringComparison.OrdinalIgnoreCase);
+            File.Copy(file, target, overwrite: true);
+        }
     }
 
     /// <summary>
