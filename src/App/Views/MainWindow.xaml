@@ -901,6 +901,12 @@
                                        Text="Retail signing key (RSA-2048, hex). Used when a package is built retail-signed so it installs on an unmodified console. Leave empty to sign with the fake key." />
                             <TextBox x:Name="RetailKeyBox" Height="30" VerticalContentAlignment="Center" FontFamily="{StaticResource MonoFont}"
                                      Tag="Hex retail key (optional)" LostFocus="RetailKeyBox_LostFocus" />
+                            <TextBlock Style="{StaticResource Muted}" Margin="0,14,0,8"
+                                       Text="PS5 retail package key. A retail PS5 download is encrypted with the console-provisioned passcode, not the all-zero debug default, so its game files stay locked until you supply it. Paste the 32-character passcode, or the pfs-image-key (64 hex) dumped from your console. Leave empty to try the all-zero default." />
+                            <TextBox x:Name="Ps5RetailPasscodeBox" Height="30" VerticalContentAlignment="Center" FontFamily="{StaticResource MonoFont}"
+                                     Tag="PS5 retail passcode (32 chars, optional)" LostFocus="Ps5RetailPasscodeBox_LostFocus" />
+                            <TextBox x:Name="Ps5PfsImageKeyBox" Height="30" VerticalContentAlignment="Center" FontFamily="{StaticResource MonoFont}" Margin="0,8,0,0"
+                                     Tag="PS5 pfs-image-key (64 hex, optional)" LostFocus="Ps5PfsImageKeyBox_LostFocus" />
                         </StackPanel>
                     </Border>
 

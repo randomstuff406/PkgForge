@@ -6,6 +6,7 @@ using PkgForge.App.Themes;
 using PkgForge.App.Views;
 using PkgForge.Core.Keys;
 using PkgForge.Core.Online;
+using PkgForge.Core.Ps5;
 using PkgForge.Core.Sdk;
 
 namespace PkgForge.App;
@@ -46,7 +47,7 @@ public partial class App : Application
         window.Show();
     }
 
-    /// <summary>Pushes the user's preferences into the key ring, the source allow-list and the SDK tools.</summary>
+    /// <summary>Pushes the user's preferences into the key ring, the source allow-list, the SDK tools and the PS5 retail key.</summary>
     public static void ApplySettings()
     {
         KeyRing.SetEntries(Settings.KeyEntries
@@ -55,6 +56,17 @@ public partial class App : Application
             .Select(e => e!));
         SourceRegistry.Configure(Settings.ExtraHosts, Settings.DisabledSources);
         SdkTools.ToolsFolderOverride = Settings.SdkToolsFolder.Length > 0 ? Settings.SdkToolsFolder : null;
+        Ps5FakePackage.RetailEkpfs = ParseHex(Settings.Ps5PfsImageKeyHex, 32);
+    }
+
+    /// <summary>Parses a hex string into bytes, or null when it is empty or the wrong length.</summary>
+    private static byte[]? ParseHex(string hex, int byteCount)
+    {
+        hex = hex.Trim();
+        if (hex.Length == 0) return null;
+        if (hex.Length != byteCount * 2) return null;
+        try { return Convert.FromHexString(hex); }
+        catch (FormatException) { return null; }
     }
 
     private static KeyEntry? ParseKeyEntry(string line)

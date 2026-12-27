@@ -88,9 +88,14 @@ public static class ProsperoPackageContent
     /// temporary mount file is written, and enumerating the result touches only the inner-PFS
     /// metadata blocks, so listing or summarising a multi-GB package is fast. The caller must
     /// dispose the result to release the package stream.
+    ///
+    /// <paramref name="ekpfs"/> overrides the passcode-derived EKPFS. A retail package's outer PFS
+    /// is keyed by the console-provisioned pfs-image-key rather than the content-id + passcode
+    /// derivation, so a caller that holds that key (the LibUltraPkg sidecar's <c>pfs_image_key.bin</c>)
+    /// passes it here and the retail payload decrypts with the same key ladder.
     /// </summary>
     public static ProsperoFileBackedPackage ReadFileBacked(string packagePath, string? passcode = null,
-        bool repairTruncatedOffsets = false, string? referencePackagePath = null)
+        bool repairTruncatedOffsets = false, string? referencePackagePath = null, byte[]? ekpfs = null)
     {
         ProsperoPackageInspection inspection = ProsperoPackageReader.Read(packagePath);
         if (inspection.Fih is not { } fih)
@@ -101,8 +106,8 @@ public static class ProsperoPackageContent
                 throw new InvalidDataException("Patch payload reconstruction requires the base/reference package path.");
             return ReadPatchFileBacked(packagePath, referencePackagePath, passcode, repairTruncatedOffsets, inspection);
         }
-        if (inspection.Kind != ProsperoPackageKind.FinalizedDebug)
-            throw new InvalidDataException("The file-backed reader supports finalized debug packages only.");
+        if (inspection.Kind is not (ProsperoPackageKind.FinalizedDebug or ProsperoPackageKind.FinalizedRetail))
+            throw new InvalidDataException("The file-backed reader supports finalized debug and retail packages.");
         if (inspection.Cnt.ContentId.Length != 36)
             throw new InvalidDataException("The package CNT has no usable content ID for outer-PFS key derivation.");
 
@@ -113,9 +118,9 @@ public static class ProsperoPackageContent
             long pfsSize = checked((long)fih.PfsSize);
             OuterPfsReader pfs = OuterPfsReader.Open(stream, pfsOffset, pfsSize,
                 ReadOuterSuperblockIndexHint(stream, pfsSize));
-            byte[] ekpfs = ProsperoKeys.ComputeEkpfs(inspection.Cnt.ContentId,
+            byte[] effectiveEkpfs = ekpfs ?? ProsperoKeys.ComputeEkpfs(inspection.Cnt.ContentId,
                 passcode ?? Gp5.Gp5Constants.DefaultPasscode);
-            (byte[] tweak, byte[] data) = ProsperoKeys.DeriveOuterPfsXtsKeys(ekpfs, pfs.Seed);
+            (byte[] tweak, byte[] data) = ProsperoKeys.DeriveOuterPfsXtsKeys(effectiveEkpfs, pfs.Seed);
             var xts = new AesXts(data, tweak);
             try
             {

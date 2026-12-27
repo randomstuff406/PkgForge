@@ -915,6 +915,8 @@ public partial class MainWindow : Window
         PasscodeBox.Text = string.Join(Environment.NewLine, App.Settings.Passcodes);
         KeyEntriesBox.Text = string.Join(Environment.NewLine, App.Settings.KeyEntries);
         RetailKeyBox.Text = App.Settings.RetailKeyHex;
+        Ps5RetailPasscodeBox.Text = App.Settings.Ps5RetailPasscode;
+        Ps5PfsImageKeyBox.Text = App.Settings.Ps5PfsImageKeyHex;
         ExtraHostsBox.Text = string.Join(Environment.NewLine, App.Settings.ExtraHosts);
         SdkToolsBox.Text = App.Settings.SdkToolsFolder;
         SigningRetail.IsChecked = App.Settings.DefaultSigning.Equals("retail", StringComparison.OrdinalIgnoreCase);
@@ -969,6 +971,17 @@ public partial class MainWindow : Window
     private void SdkToolsBox_LostFocus(object sender, RoutedEventArgs e)
     {
         App.Settings.SdkToolsFolder = SdkToolsBox.Text.Trim();
+        App.ApplySettings();
+    }
+
+    private void Ps5RetailPasscodeBox_LostFocus(object sender, RoutedEventArgs e)
+    {
+        App.Settings.Ps5RetailPasscode = Ps5RetailPasscodeBox.Text.Trim();
+    }
+
+    private void Ps5PfsImageKeyBox_LostFocus(object sender, RoutedEventArgs e)
+    {
+        App.Settings.Ps5PfsImageKeyHex = Ps5PfsImageKeyBox.Text.Trim();
         App.ApplySettings();
     }
 

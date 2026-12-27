@@ -64,6 +64,28 @@ public sealed class Settings
     /// <summary>How built packages are signed by default: "fake" or "retail".</summary>
     public string DefaultSigning { get; set; } = "fake";
 
+    // ------------------------------------------------------------------ PS5 retail package key
+
+    /// <summary>
+    /// The 32-character passcode a retail PS5 package was downloaded with. A retail package's outer
+    /// PFS is keyed by the console-provisioned passcode, not the all-zero debug default, so without
+    /// this the game files stay locked. Empty means "try the all-zero default".
+    /// </summary>
+    public string Ps5RetailPasscode { get; set; } = "";
+
+    /// <summary>
+    /// The console-provisioned pfs-image-key as 64 hex characters (32 bytes), the LibUltraPkg
+    /// sidecar's <c>pfs_image_key.bin</c>. When set it is used as the outer-PFS EKPFS directly,
+    /// bypassing the passcode derivation. Empty means "derive it from the passcode".
+    /// </summary>
+    public string Ps5PfsImageKeyHex { get; set; } = "";
+
+    /// <summary>
+    /// The outer-PFS seed as 32 hex characters (16 bytes), the sidecar's <c>pfs_image_seed.bin</c>.
+    /// Only needed when the pfs-image-key is supplied and must be paired with its seed.
+    /// </summary>
+    public string Ps5PfsImageSeedHex { get; set; } = "";
+
     // ------------------------------------------------------------------ storage
 
     [JsonIgnore] public string FilePath { get; private set; } = "";

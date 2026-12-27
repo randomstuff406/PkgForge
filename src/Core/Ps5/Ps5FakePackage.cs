@@ -17,6 +17,13 @@ public sealed class Ps5FakePackage : IDisposable
 {
     public const string DefaultPasscode = "00000000000000000000000000000000";
 
+    /// <summary>
+    /// The console-provisioned pfs-image-key (32 bytes) a retail PS5 package is keyed with, supplied
+    /// from Settings. When set it overrides the passcode-derived EKPFS so a retail package's outer PFS
+    /// decrypts; null means "derive it from the passcode" (the debug/fake default).
+    /// </summary>
+    public static byte[]? RetailEkpfs { get; set; }
+
     private readonly ProsperoFileBackedPackage _package;
 
     /// <summary>Files and folders below the game root (no leading "/uroot/"), in the engine's order.</summary>
@@ -49,12 +56,12 @@ public sealed class Ps5FakePackage : IDisposable
     }
 
     /// <summary>
-    /// True for a finalized debug image that is not an update layer: the kind the engine can open
-    /// without a base package. Cheap: reads headers only.
+    /// True for a finalized image (debug or retail) that is not an update layer: the kind the engine
+    /// can open without a base package. Cheap: reads headers only.
     /// </summary>
     public static bool IsCandidate(string path)
     {
-        try { return ProsperoPackageReader.Read(path).Kind == ProsperoPackageKind.FinalizedDebug; }
+        try { return ProsperoPackageReader.Read(path).Kind is ProsperoPackageKind.FinalizedDebug or ProsperoPackageKind.FinalizedRetail; }
         catch { return false; }
     }
 
@@ -68,10 +75,16 @@ public sealed class Ps5FakePackage : IDisposable
     /// <summary>
     /// Opens the package, trying <paramref name="passcode"/> first and then the all-zero default.
     /// Returns null with a reason when it cannot be opened.
+    ///
+    /// <paramref name="ekpfs"/> overrides the passcode-derived EKPFS. A retail PS5 package's outer
+    /// PFS is keyed by the console-provisioned pfs-image-key rather than the content-id + passcode
+    /// derivation, so a caller that holds that key (Settings → PS5 retail key, or the LibUltraPkg
+    /// sidecar's <c>pfs_image_key.bin</c>) passes it here and the retail payload decrypts.
     /// </summary>
-    public static Ps5FakePackage? TryOpen(string path, string? passcode, out string? error)
+    public static Ps5FakePackage? TryOpen(string path, string? passcode, out string? error, byte[]? ekpfs = null)
     {
         error = null;
+        ekpfs ??= RetailEkpfs;
         var candidates = new List<string?>();
         if (passcode is { Length: 32 }) candidates.Add(passcode);
         if (passcode != DefaultPasscode) candidates.Add(DefaultPasscode);
@@ -80,7 +93,7 @@ public sealed class Ps5FakePackage : IDisposable
         {
             try
             {
-                var package = ProsperoPackageContent.ReadFileBacked(path, candidate);
+                var package = ProsperoPackageContent.ReadFileBacked(path, candidate, ekpfs: ekpfs);
                 return new Ps5FakePackage(package, candidate);
             }
             catch (Exception e) when (e is IOException or InvalidDataException or CryptographicException
